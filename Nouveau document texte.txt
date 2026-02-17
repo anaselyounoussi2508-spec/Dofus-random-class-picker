@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Dofus Card Picker</title>
+
+<style>
+body {
+  background:#0b1020;
+  color:white;
+  font-family:Arial;
+  text-align:center;
+}
+
+.grid {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,150px);
+  gap:15px;
+  justify-content:center;
+  margin-top:30px;
+}
+
+.card {
+  perspective:1000px;
+  height:220px;
+}
+
+.card-inner {
+  position:relative;
+  width:100%;
+  height:100%;
+  transition:0.6s;
+  transform-style:preserve-3d;
+}
+
+.card.flipped .card-inner {
+  transform:rotateY(180deg);
+}
+
+.face {
+  position:absolute;
+  width:100%;
+  height:100%;
+  backface-visibility:hidden;
+  border-radius:12px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  border:1px solid white;
+}
+
+.front {
+  background:#1a2240;
+  font-size:50px;
+}
+
+.back {
+  background:#111830;
+  transform:rotateY(180deg);
+  flex-direction:column;
+}
+
+img {
+  max-width:100%;
+  max-height:150px;
+}
+
+button {
+  margin-top:20px;
+  padding:8px 15px;
+}
+</style>
+</head>
+
+<body>
+
+<h1>Dofus Class Picker</h1>
+<button onclick="shuffle()">Shuffle</button>
+
+<div class="grid" id="grid"></div>
+
+<script>
+const classes = [
+  "cra","iop","sacrieur","eniripsa","ecaflip","enutrof",
+  "feca","sram","xelor","osamodas","pandawa","sadida",
+  "roublard","zobal","steamer","huppermage","eliotrope",
+  "ouginak","forgelance"
+];
+
+function shuffleArray(array) {
+  for (let i = array.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [array[i], array[j]] = [array[j], array[i]];
+  }
+  return array;
+}
+
+function render() {
+  const grid = document.getElementById("grid");
+  grid.innerHTML = "";
+  const order = shuffleArray([...classes]);
+
+  order.forEach(name => {
+    const card = document.createElement("div");
+    card.className = "card";
+
+    card.innerHTML = `
+      <div class="card-inner">
+        <div class="face front">?</div>
+        <div class="face back">
+          <img src="images/${name}.png" alt="${name}">
+          <div>${name}</div>
+        </div>
+      </div>
+    `;
+
+    card.onclick = () => {
+      card.classList.toggle("flipped");
+    };
+
+    grid.appendChild(card);
+  });
+}
+
+function shuffle(){
+  render();
+}
+
+render();
+</script>
+
+</body>
+</html>

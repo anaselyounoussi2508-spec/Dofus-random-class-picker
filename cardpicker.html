@@ -1,0 +1,656 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Dofus Class Card Picker</title>
+  <style>
+    :root{
+      --bg:#070a16;
+      --card:rgba(255,255,255,.07);
+      --card2:rgba(255,255,255,.10);
+      --border:rgba(255,255,255,.14);
+      --text:#eef2ff;
+      --muted:rgba(238,242,255,.72);
+      --shadow: 0 18px 60px rgba(0,0,0,.45);
+      --r:18px;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0; min-height:100vh; color:var(--text);
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      background:
+        radial-gradient(900px 600px at 12% 8%, rgba(98, 198, 255, .18), transparent 60%),
+        radial-gradient(800px 600px at 85% 20%, rgba(255, 130, 190, .14), transparent 62%),
+        radial-gradient(900px 700px at 50% 95%, rgba(125, 255, 176, .10), transparent 65%),
+        var(--bg);
+      padding: 26px 16px 44px;
+    }
+    .wrap{max-width:1150px;margin:0 auto}
+    header{
+      display:flex; flex-wrap:wrap; gap:12px; align-items:flex-end; justify-content:space-between;
+      margin-bottom: 14px;
+    }
+    h1{margin:0;font-size:clamp(22px,2.6vw,32px);letter-spacing:.2px}
+    .sub{margin:6px 0 0;color:var(--muted);font-size:14px}
+
+    .controls{
+      display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:flex-end;
+    }
+    .pill{
+      padding:10px 12px;border:1px solid var(--border);border-radius:14px;
+      background: rgba(255,255,255,.04);
+      color: var(--muted); font-size: 13px;
+    }
+    .btn{
+      border:1px solid var(--border);
+      background: linear-gradient(180deg, var(--card2), var(--card));
+      color: var(--text);
+      padding:10px 12px;border-radius:14px;
+      cursor:pointer;
+      box-shadow: 0 10px 22px rgba(0,0,0,.28);
+      transition: transform .08s ease, border-color .18s ease, filter .18s ease;
+      font-weight:700;
+    }
+    .btn:hover{border-color:rgba(255,255,255,.28); filter:brightness(1.05)}
+    .btn:active{transform:translateY(1px)}
+    .btn.secondary{font-weight:700; opacity:.95}
+    .btn.danger{border-color: rgba(255,120,120,.35)}
+    .btn.danger:hover{border-color: rgba(255,120,120,.55)}
+
+    .grid{
+      display:grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 14px;
+      margin-top: 16px;
+    }
+
+    /* Cards */
+    .card{
+      perspective: 900px;
+      height: 250px;
+      position: relative;
+      opacity: 1;
+      transition: opacity .18s ease, transform .18s ease;
+    }
+    .card.removed{
+      opacity:.35;
+      filter: grayscale(0.8);
+    }
+
+    .card-inner{
+      width:100%; height:100%; position:relative;
+      transform-style:preserve-3d;
+      transition: transform 520ms cubic-bezier(.2,.8,.2,1);
+      border-radius: var(--r);
+    }
+    .card.flipped .card-inner{ transform: rotateY(180deg); }
+
+    .face{
+      position:absolute; inset:0;
+      border-radius: var(--r);
+      border:1px solid var(--border);
+      box-shadow: var(--shadow);
+      backface-visibility: hidden;
+      overflow:hidden;
+      display:flex; align-items:center; justify-content:center;
+      user-select:none;
+    }
+    .front{
+      background:
+        radial-gradient(260px 190px at 20% 20%, rgba(255,255,255,.12), transparent 60%),
+        linear-gradient(180deg, rgba(255,255,255,.10), rgba(255,255,255,.04));
+    }
+    .back{
+      transform: rotateY(180deg);
+      background:
+        radial-gradient(260px 190px at 70% 30%, rgba(255,255,255,.10), transparent 60%),
+        linear-gradient(180deg, rgba(255,255,255,.11), rgba(255,255,255,.04));
+      padding:12px;
+      flex-direction:column;
+      gap:10px;
+    }
+
+    .card-btn{
+      all:unset;
+      display:block;
+      width:100%; height:100%;
+      cursor:pointer;
+      border-radius: var(--r);
+      outline:none;
+    }
+    .card:hover .face{border-color: rgba(255,255,255,.28)}
+
+    .frontMark{
+      text-align:center;
+      padding: 14px;
+    }
+    .frontMark .top{
+      font-size: 12px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: .22em;
+      margin-bottom: 10px;
+    }
+    .frontMark .q{
+      font-size: 56px;
+      line-height:1;
+      font-weight: 900;
+      opacity: .95;
+    }
+    .frontMark .hint{
+      position:absolute; left:12px; right:12px; bottom:10px;
+      text-align:center; font-size:12px; color: var(--muted);
+    }
+
+    .thumbWrap{
+      width:100%;
+      height: 160px;
+      border-radius: 14px;
+      border: 1px solid rgba(255,255,255,.16);
+      background: rgba(0,0,0,.18);
+      display:flex; align-items:center; justify-content:center;
+      overflow:hidden;
+    }
+    .thumbWrap img{
+      width:100%; height:100%;
+      object-fit: contain;
+      display:block;
+    }
+    .className{
+      font-size: 20px;
+      font-weight: 900;
+      text-transform: capitalize;
+      letter-spacing: .2px;
+    }
+    .smallNote{
+      font-size:12px;
+      color: var(--muted);
+    }
+
+    /* Modal + popup */
+    .overlay{
+      position:fixed; inset:0;
+      display:none;
+      place-items:center;
+      background: rgba(0,0,0,.62);
+      backdrop-filter: blur(10px);
+      z-index: 50;
+      padding: 18px;
+    }
+    .overlay.show{display:grid}
+
+    .modal{
+      width:min(720px, 92vw);
+      border-radius: 22px;
+      border: 1px solid rgba(255,255,255,.16);
+      background:
+        radial-gradient(700px 280px at 20% 10%, rgba(255,255,255,.12), transparent 55%),
+        linear-gradient(180deg, rgba(255,255,255,.10), rgba(255,255,255,.06));
+      box-shadow: 0 30px 90px rgba(0,0,0,.55);
+      position: relative;
+      overflow:hidden;
+      transform: scale(.88);
+      opacity: 0;
+      animation: popIn 220ms ease-out forwards;
+    }
+    @keyframes popIn{
+      to{transform: scale(1); opacity: 1;}
+    }
+
+    #confetti{
+      position:absolute;
+      inset:0;
+      width:100%;
+      height:100%;
+      pointer-events:none;
+      z-index:0;
+    }
+
+    .modalContent{
+      position:relative;
+      z-index:1;
+      padding: 16px 16px 14px;
+    }
+    .modalTop{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .tag{
+      display:inline-flex;
+      align-items:center;
+      gap:8px;
+      padding:8px 10px;
+      border:1px solid rgba(255,255,255,.14);
+      border-radius: 999px;
+      background: rgba(255,255,255,.05);
+      color: var(--muted);
+      font-size: 12px;
+      letter-spacing:.08em;
+      text-transform: uppercase;
+    }
+    .close{
+      border:1px solid rgba(255,255,255,.18);
+      background: rgba(255,255,255,.06);
+      color: var(--text);
+      border-radius: 12px;
+      padding: 8px 10px;
+      cursor:pointer;
+      font-weight: 800;
+    }
+    .close:hover{border-color: rgba(255,255,255,.30)}
+
+    .hero{
+      display:grid;
+      grid-template-columns: 1.05fr .95fr;
+      gap: 14px;
+      align-items: stretch;
+    }
+    @media (max-width: 720px){
+      .hero{grid-template-columns: 1fr}
+    }
+
+    .bigArt{
+      border-radius: 18px;
+      border: 1px solid rgba(255,255,255,.16);
+      background: rgba(0,0,0,.18);
+      min-height: 340px;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      overflow:hidden;
+    }
+    .bigArt img{
+      width:100%;
+      height:100%;
+      object-fit: contain;
+      transform: scale(.85);
+      opacity: 0;
+      animation: artPop 260ms ease-out 30ms forwards;
+    }
+    @keyframes artPop{
+      to{transform: scale(1); opacity: 1;}
+    }
+
+    .side{
+      border-radius: 18px;
+      border: 1px solid rgba(255,255,255,.14);
+      background: rgba(255,255,255,.04);
+      padding: 14px;
+      display:flex;
+      flex-direction:column;
+      gap: 10px;
+    }
+    .pickedName{
+      font-size: 26px;
+      font-weight: 950;
+      text-transform: capitalize;
+      margin: 2px 0 0;
+    }
+    .desc{
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.45;
+      margin: 0;
+    }
+    .modalBtns{
+      display:flex;
+      flex-wrap:wrap;
+      gap: 10px;
+      margin-top: auto;
+    }
+    .kbd{
+      margin-top: 8px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    footer{
+      margin-top: 18px;
+      color: var(--muted);
+      font-size: 12px;
+      text-align:center;
+    }
+    code{color: rgba(255,255,255,.85)}
+  </style>
+</head>
+
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>Dofus Class Card Picker</h1>
+        <div class="sub">Click a card to flip → the class pops up big with confetti. You can remove it from next round.</div>
+      </div>
+
+      <div class="controls">
+        <div class="pill" id="statusPill">Deck: 0 • Removed: 0</div>
+        <button class="btn" id="shuffleBtn" type="button">Shuffle</button>
+        <button class="btn secondary" id="resetBtn" type="button">Reset</button>
+      </div>
+    </header>
+
+    <main>
+      <div class="grid" id="grid" aria-label="Card grid"></div>
+    </main>
+
+    <footer>
+      Put your images in <code>images/</code>. Most are <code>.png</code>, and these are <code>.webp</code>:
+      <code>sadida, enutrof, huppermage, pandawa, ecaflip, forgelance, eniripsa, xelor, ouginak, osamodas</code>.
+    </footer>
+  </div>
+
+  <!-- Popup modal -->
+  <div class="overlay" id="overlay" role="dialog" aria-modal="true" aria-label="Class reveal popup">
+    <div class="modal" id="modal">
+      <canvas id="confetti"></canvas>
+      <div class="modalContent">
+        <div class="modalTop">
+          <div class="tag">🎉 Class revealed</div>
+          <button class="close" id="closeBtn" type="button">✕</button>
+        </div>
+
+        <div class="hero">
+          <div class="bigArt" id="bigArt"></div>
+
+          <div class="side">
+            <div>
+              <div class="pickedName" id="pickedName">—</div>
+              <p class="desc" id="pickedDesc">
+                Want to keep this class in the deck, or remove it from the next round?
+              </p>
+            </div>
+
+            <div class="modalBtns">
+              <button class="btn danger" id="removeBtn" type="button">Remove from next round</button>
+              <button class="btn secondary" id="keepBtn" type="button">Keep in deck</button>
+            </div>
+
+            <div class="kbd">Tip: press <b>Esc</b> to close.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // === Classes ===
+    const classes = [
+      "cra","iop","sacrieur","eniripsa","ecaflip","enutrof",
+      "feca","sram","xelor","osamodas","pandawa","sadida",
+      "roublard","zobal","steamer","huppermage","eliotrope",
+      "ouginak","forgelance"
+    ];
+
+    // These specific classes use .webp (you told me)
+    const webpClasses = new Set([
+      "sadida","enutrof","huppermage","pandawa","ecaflip",
+      "forgelance","eniripsa","xelor","ouginak","osamodas"
+    ]);
+
+    // Deck state
+    const removed = new Set(); // removed from next rounds
+    let currentDeck = [];      // classes shown this round
+
+    // DOM
+    const grid = document.getElementById("grid");
+    const statusPill = document.getElementById("statusPill");
+    const shuffleBtn = document.getElementById("shuffleBtn");
+    const resetBtn = document.getElementById("resetBtn");
+
+    const overlay = document.getElementById("overlay");
+    const closeBtn = document.getElementById("closeBtn");
+    const keepBtn = document.getElementById("keepBtn");
+    const removeBtn = document.getElementById("removeBtn");
+    const pickedName = document.getElementById("pickedName");
+    const bigArt = document.getElementById("bigArt");
+
+    const confettiCanvas = document.getElementById("confetti");
+    const ctx = confettiCanvas.getContext("2d");
+
+    let lastPicked = null;
+
+    function imgPath(name){
+      const ext = webpClasses.has(name) ? "webp" : "png";
+      return `images/${name}.${ext}`;
+    }
+
+    function shuffleArray(arr){
+      for(let i = arr.length - 1; i > 0; i--){
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    }
+
+    function buildDeck(){
+      currentDeck = classes.filter(c => !removed.has(c));
+      shuffleArray(currentDeck);
+      updateStatus();
+    }
+
+    function updateStatus(){
+      statusPill.textContent = `Deck: ${currentDeck.length} • Removed: ${removed.size}`;
+    }
+
+    function render(){
+      grid.innerHTML = "";
+      for(const name of currentDeck){
+        const card = document.createElement("div");
+        card.className = "card";
+        card.dataset.name = name;
+
+        const path = imgPath(name);
+
+        card.innerHTML = `
+          <button class="card-btn" type="button" aria-label="Flip card for ${name}">
+            <div class="card-inner">
+              <div class="face front">
+                <div class="frontMark">
+                  <div class="top">Pick</div>
+                  <div class="q">?</div>
+                  <div class="hint">Click to flip</div>
+                </div>
+              </div>
+
+              <div class="face back">
+                <div class="thumbWrap">
+                  <img src="${path}" alt="${name} image">
+                </div>
+                <div class="className">${name}</div>
+                <div class="smallNote">Click again to flip back</div>
+              </div>
+            </div>
+          </button>
+        `;
+
+        // Missing image fallback on thumbnail
+        const thumbImg = card.querySelector(".thumbWrap img");
+        thumbImg.addEventListener("error", () => {
+          const wrap = card.querySelector(".thumbWrap");
+          wrap.innerHTML = `<div style="padding:10px;text-align:center;color:rgba(238,242,255,.72);font-size:12px;line-height:1.4">
+            Missing file:<br><b>${path}</b>
+          </div>`;
+        });
+
+        // Click to flip + popup
+        card.querySelector(".card-btn").addEventListener("click", () => {
+          // Flip visual
+          card.classList.toggle("flipped");
+
+          // If it just flipped to back, show popup
+          const nowFlipped = card.classList.contains("flipped");
+          if(nowFlipped){
+            reveal(name);
+          }
+        });
+
+        grid.appendChild(card);
+      }
+      updateStatus();
+    }
+
+    // === Popup + confetti ===
+    function reveal(name){
+      lastPicked = name;
+      pickedName.textContent = name;
+      bigArt.innerHTML = "";
+
+      const path = imgPath(name);
+      const img = document.createElement("img");
+      img.alt = `${name} image`;
+      img.src = path;
+      img.addEventListener("error", () => {
+        bigArt.innerHTML = `<div style="padding:16px;text-align:center;color:rgba(238,242,255,.72)">
+          Couldn’t load:<br><b>${path}</b>
+        </div>`;
+      });
+      bigArt.appendChild(img);
+
+      overlay.classList.add("show");
+      startConfetti(); // runs for a moment
+    }
+
+    function closePopup(){
+      overlay.classList.remove("show");
+      stopConfetti();
+    }
+
+    closeBtn.addEventListener("click", closePopup);
+    keepBtn.addEventListener("click", closePopup);
+
+    // Remove picked from next rounds
+    removeBtn.addEventListener("click", () => {
+      if(!lastPicked) return;
+      removed.add(lastPicked);
+      // rebuild deck for next round (current view stays until you shuffle)
+      buildDeck();
+      // mark removed cards visually if still on screen
+      const card = grid.querySelector(`.card[data-name="${CSS.escape(lastPicked)}"]`);
+      if(card) card.classList.add("removed");
+      closePopup();
+    });
+
+    // Close on overlay click (outside modal)
+    overlay.addEventListener("click", (e) => {
+      if(e.target === overlay) closePopup();
+    });
+
+    // Esc to close
+    document.addEventListener("keydown", (e) => {
+      if(e.key === "Escape" && overlay.classList.contains("show")) closePopup();
+    });
+
+    // Buttons
+    shuffleBtn.addEventListener("click", () => {
+      buildDeck();
+      render();
+    });
+
+    resetBtn.addEventListener("click", () => {
+      removed.clear();
+      lastPicked = null;
+      buildDeck();
+      render();
+    });
+
+    // === Confetti (simple canvas particles) ===
+    let confettiRAF = null;
+    let confettiParticles = [];
+    let confettiEndAt = 0;
+
+    function resizeConfetti(){
+      const rect = document.getElementById("modal").getBoundingClientRect();
+      const dpr = Math.max(1, window.devicePixelRatio || 1);
+      confettiCanvas.width = Math.floor(rect.width * dpr);
+      confettiCanvas.height = Math.floor(rect.height * dpr);
+      confettiCanvas.style.width = rect.width + "px";
+      confettiCanvas.style.height = rect.height + "px";
+      ctx.setTransform(dpr,0,0,dpr,0,0);
+    }
+
+    function startConfetti(){
+      resizeConfetti();
+      confettiParticles = [];
+      const rect = document.getElementById("modal").getBoundingClientRect();
+
+      const count = 140;
+      for(let i=0;i<count;i++){
+        confettiParticles.push({
+          x: rect.width/2 + (Math.random()-0.5)*40,
+          y: rect.height/2 - 40 + (Math.random()-0.5)*20,
+          vx: (Math.random()-0.5)*9,
+          vy: -Math.random()*6 - 2,
+          g: 0.18 + Math.random()*0.10,
+          r: 2 + Math.random()*4,
+          a: Math.random()*Math.PI,
+          va: (Math.random()-0.5)*0.25,
+          life: 1,
+          decay: 0.006 + Math.random()*0.008,
+          // random bright-ish color
+          c: `hsl(${Math.floor(Math.random()*360)}, 90%, 65%)`
+        });
+      }
+
+      confettiEndAt = performance.now() + 1400; // ~1.4s
+      if(confettiRAF) cancelAnimationFrame(confettiRAF);
+      tickConfetti();
+    }
+
+    function stopConfetti(){
+      if(confettiRAF) cancelAnimationFrame(confettiRAF);
+      confettiRAF = null;
+      ctx.clearRect(0,0,confettiCanvas.width,confettiCanvas.height);
+      confettiParticles = [];
+    }
+
+    function tickConfetti(){
+      const now = performance.now();
+      const rect = document.getElementById("modal").getBoundingClientRect();
+
+      ctx.clearRect(0,0,rect.width,rect.height);
+
+      for(const p of confettiParticles){
+        p.vy += p.g;
+        p.x += p.vx;
+        p.y += p.vy;
+        p.a += p.va;
+        p.life -= p.decay;
+
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.a);
+        ctx.globalAlpha = Math.max(0, p.life);
+        ctx.fillStyle = p.c;
+
+        // draw small rectangle confetti
+        ctx.fillRect(-p.r, -p.r/2, p.r*2.2, p.r);
+        ctx.restore();
+      }
+
+      // keep only alive + within bounds (a bit)
+      confettiParticles = confettiParticles.filter(p =>
+        p.life > 0 && p.y < rect.height + 60 && p.x > -60 && p.x < rect.width + 60
+      );
+
+      if(now < confettiEndAt && confettiParticles.length){
+        confettiRAF = requestAnimationFrame(tickConfetti);
+      }else{
+        stopConfetti();
+      }
+    }
+
+    // Handle resizes while open
+    window.addEventListener("resize", () => {
+      if(overlay.classList.contains("show")) resizeConfetti();
+    });
+
+    // Init
+    buildDeck();
+    render();
+  </script>
+</body>
+</html>
